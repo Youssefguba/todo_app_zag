@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 
+import '../blocs/todo_cubit/todo_cubit.dart';
 import '../controllers/todo_controller.dart';
 import '../models/todo_item.dart';
 
@@ -24,7 +26,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
-    final todoController = Provider.of<TodoController>(context, listen: false);
+    // final todoCubit = Provider.of<TodoCubit>(context, listen: false);
+    final todoCubit = context.read<TodoCubit>();
 
     return Scaffold(
       appBar: AppBar(title: Text('Todo App')),
@@ -37,7 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 Expanded(
                   child: TextFormField(
-                    controller: todoController.notesTextEditingController,
+                    controller: todoCubit.notesTextEditingController,
                     decoration: InputDecoration(
                       hintText: 'Write your notes here',
                       border: OutlineInputBorder(),
@@ -46,8 +49,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 TextButton(
                   onPressed: () {
-                    todoController.addTodo();
-                    todoController.notesTextEditingController.clear();
+                    todoCubit.addTodo();
+                    todoCubit.notesTextEditingController.clear();
+
+                    // todoController.addTodo();
+                    // todoController.notesTextEditingController.clear();
                   },
                   child: Text('Add +'),
                 ),
@@ -55,46 +61,91 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          Consumer<TodoController>(
-            builder: (context, TodoController controller, _) {
-              if (controller.todos.isEmpty) {
-                return Center(
-                  child: Text('Your todos are empty, please add a new one!'),
+          BlocBuilder<TodoCubit, TodoState>(
+            builder: (BuildContext context, TodoState state) {
+
+              if (state is TodoInitial)  {
+                return Center(child: Text('Your todos list is empty! $state'));
+              }
+
+              if (state is TodoSuccess) {
+                return ListView.builder(
+                  itemCount: state.todos.length,
+                  physics: NeverScrollableScrollPhysics(),
+                  shrinkWrap: true,
+                  itemBuilder: (context, index) {
+                    final List<TodoItem> list = state.todos;
+                    final item = list[index];
+                    return Dismissible(
+                      key: Key(item.id.toString()),
+                      background: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        alignment: Alignment.centerRight,
+                        color: Colors.red,
+                        child: Icon(Icons.delete_forever, color: Colors.white),
+                      ),
+                      onDismissed: (_) {
+                        todoCubit.removeTodo(item.id);
+                      },
+                      child: ListTile(
+                        title: Text(item.title),
+                        trailing: Checkbox(
+                          value: item.isChecked,
+                          onChanged: (val) {
+                            todoCubit.toggleCompleted(item.id);
+                          },
+                        ),
+                      ),
+                    );
+                  },
                 );
               }
 
-              return ListView.builder(
-                itemCount: controller.todos.length,
-                physics: NeverScrollableScrollPhysics(),
-                shrinkWrap: true,
-                itemBuilder: (context, index) {
-                  final item = controller.todos[index];
-                  return Dismissible(
-                    key: Key(item.id.toString()),
-                    background: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      alignment: Alignment.centerRight,
-                      color: Colors.red,
-                      child: Icon(Icons.delete_forever, color: Colors.white,),
-                    ),
-                    onDismissed: (_) {
-                      controller.removeTodo(item.id);
-
-                    },
-                    child: ListTile(
-                      title: Text(item.title),
-                      trailing: Checkbox(
-                        value: item.isChecked,
-                        onChanged: (val) {
-                          controller.toggleCompleted(item.id);
-                        },
-                      ),
-                    ),
-                  );
-                },
-              );
+              // default widget
+              return const Center(child: Text('No State!'));
             },
           ),
+
+          // Consumer<TodoController>(
+          //   builder: (context, TodoController controller, _) {
+          //     if (controller.todos.isEmpty) {
+          //       return Center(
+          //         child: Text('Your todos are empty, please add a new one!'),
+          //       );
+          //     }
+          //
+          //     return ListView.builder(
+          //       itemCount: controller.todos.length,
+          //       physics: NeverScrollableScrollPhysics(),
+          //       shrinkWrap: true,
+          //       itemBuilder: (context, index) {
+          //         final item = controller.todos[index];
+          //         return Dismissible(
+          //           key: Key(item.id.toString()),
+          //           background: Container(
+          //             padding: EdgeInsets.symmetric(horizontal: 16),
+          //             alignment: Alignment.centerRight,
+          //             color: Colors.red,
+          //             child: Icon(Icons.delete_forever, color: Colors.white,),
+          //           ),
+          //           onDismissed: (_) {
+          //             controller.removeTodo(item.id);
+          //
+          //           },
+          //           child: ListTile(
+          //             title: Text(item.title),
+          //             trailing: Checkbox(
+          //               value: item.isChecked,
+          //               onChanged: (val) {
+          //                 controller.toggleCompleted(item.id);
+          //               },
+          //             ),
+          //           ),
+          //         );
+          //       },
+          //     );
+          //   },
+          // ),
         ],
       ),
     );

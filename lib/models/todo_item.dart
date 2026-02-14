@@ -7,6 +7,6 @@ class TodoItem {
 
   @override
   String toString() {
-    return 'Todo title is: $title and id is';
+    return 'Todo title is: $title and id is $id';
   }
 }

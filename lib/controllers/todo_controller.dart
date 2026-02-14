@@ -5,48 +5,44 @@
 
 // 1. Separation of Concern (UI / Logic)
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:todo_app_zag/controllers/todo_state.dart';
 import 'package:todo_app_zag/models/todo_item.dart';
 
-// Provider
-class TodoController extends ChangeNotifier {
-  final List<TodoItem> _todos = [];
-
-  List<TodoItem> get todos => _todos;
-
-  final notesTextEditingController = TextEditingController();
+// Cubit
+class TodoCubit extends Cubit<TodoState> {
+  TodoCubit() : super(const TodoState());
 
   // Add
-  void addTodo() {
-    final title = notesTextEditingController.text;
+  void addTodo(String title) {
     if (title.trim().isEmpty) return;
 
     final nowTime = DateTime.now().toUtc().microsecondsSinceEpoch;
 
     final newTodo = TodoItem(title: title, id: nowTime);
 
-    _todos.add(newTodo);
+    final updatedTodos = List<TodoItem>.from(state.todos)..add(newTodo);
 
-    // setState
-    notifyListeners();
+    emit(TodoState(todos: updatedTodos));
   }
 
   // Remove
   void removeTodo(int id) {
-    _todos.removeWhere((item) => item.id == id);
+    final updatedTodos = List<TodoItem>.from(state.todos)
+      ..removeWhere((item) => item.id == id);
 
-    print('GUBA :: todos list $_todos');
-
-    notifyListeners();
+    emit(TodoState(todos: updatedTodos));
   }
 
   // Mark as Completed
   void toggleCompleted(int id) {
-    final item = _todos.firstWhere((item) => item.id == id);
+    final updatedTodos = state.todos.map((item) {
+      if (item.id == id) {
+        return TodoItem(title: item.title, id: item.id, isChecked: !item.isChecked);
+      }
+      return item;
+    }).toList();
 
-    item.isChecked = !item.isChecked;
-
-    // setState
-    notifyListeners();
+    emit(TodoState(todos: updatedTodos));
   }
 }

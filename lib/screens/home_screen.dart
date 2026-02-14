@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../controllers/todo_controller.dart';
-import '../models/todo_item.dart';
+import '../controllers/todo_state.dart';
 
-// المحرمات
-// // Global Variable
-// final TodoController todoController = TodoController();
-
-// 1. Create ChangeNotifier Controller (TodoController)
-// 2. Write Logic in TodoController
-// 3. Inject TodoController to Widget Tree with ChangeNotifierProvider
-// 4. Reuse data inside TodoController with Consumer Widget
-// 5. Reuse instance of TodoController -> Provider.of<TodoController>(context, listen: false)
+// 1. Create Cubit (TodoCubit)
+// 2. Write Logic in TodoCubit
+// 3. Inject TodoCubit to Widget Tree with BlocProvider
+// 4. Reuse data inside TodoCubit with BlocBuilder Widget
+// 5. Reuse instance of TodoCubit -> context.read<TodoCubit>()
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -22,10 +18,16 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final notesTextEditingController = TextEditingController();
+
+  @override
+  void dispose() {
+    notesTextEditingController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final todoController = Provider.of<TodoController>(context, listen: false);
-
     return Scaffold(
       appBar: AppBar(title: Text('Todo App')),
       body: ListView(
@@ -37,7 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 Expanded(
                   child: TextFormField(
-                    controller: todoController.notesTextEditingController,
+                    controller: notesTextEditingController,
                     decoration: InputDecoration(
                       hintText: 'Write your notes here',
                       border: OutlineInputBorder(),
@@ -46,8 +48,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 TextButton(
                   onPressed: () {
-                    todoController.addTodo();
-                    todoController.notesTextEditingController.clear();
+                    context.read<TodoCubit>().addTodo(notesTextEditingController.text);
+                    notesTextEditingController.clear();
                   },
                   child: Text('Add +'),
                 ),
@@ -55,20 +57,20 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          Consumer<TodoController>(
-            builder: (context, TodoController controller, _) {
-              if (controller.todos.isEmpty) {
+          BlocBuilder<TodoCubit, TodoState>(
+            builder: (context, state) {
+              if (state.todos.isEmpty) {
                 return Center(
                   child: Text('Your todos are empty, please add a new one!'),
                 );
               }
 
               return ListView.builder(
-                itemCount: controller.todos.length,
+                itemCount: state.todos.length,
                 physics: NeverScrollableScrollPhysics(),
                 shrinkWrap: true,
                 itemBuilder: (context, index) {
-                  final item = controller.todos[index];
+                  final item = state.todos[index];
                   return Dismissible(
                     key: Key(item.id.toString()),
                     background: Container(
@@ -78,15 +80,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Icon(Icons.delete_forever, color: Colors.white,),
                     ),
                     onDismissed: (_) {
-                      controller.removeTodo(item.id);
-
+                      context.read<TodoCubit>().removeTodo(item.id);
                     },
                     child: ListTile(
                       title: Text(item.title),
                       trailing: Checkbox(
                         value: item.isChecked,
                         onChanged: (val) {
-                          controller.toggleCompleted(item.id);
+                          context.read<TodoCubit>().toggleCompleted(item.id);
                         },
                       ),
                     ),
